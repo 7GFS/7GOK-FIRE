@@ -1,0 +1,59 @@
+name: Supabase Daily Read Check
+
+on:
+  schedule:
+    - cron: '17 23 * * *' # 08:17 Asia/Seoul (next day)
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/supabase-health.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  read-apartments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify public Supabase database read
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import urllib.error
+          import urllib.request
+
+          source = pathlib.Path("index.html").read_text(encoding="utf-8")
+          def config(name):
+              match = re.search(r"\\b" + name + r"\\s*=\\s*['\"]([^'\"]+)['\"]", source)
+              if not match:
+                  raise RuntimeError(f"{name} not found in index.html")
+              return match.group(1)
+
+          base = config("SUPABASE_URL").rstrip("/")
+          key = config("SUPABASE_PUBLISHABLE_KEY")
+          if not base.startswith("https://") or not key.startswith("sb_publishable_"):
+              raise RuntimeError("Unexpected Supabase public configuration")
+
+          endpoint = base + "/rest/v1/apartments?select=id&limit=1"
+          request = urllib.request.Request(
+              endpoint,
+              headers={"apikey": key, "Accept": "application/json"},
+              method="GET",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  rows = json.load(response)
+          except urllib.error.HTTPError as error:
+              raise RuntimeError(f"Supabase read HTTP {error.code}") from None
+
+          if not isinstance(rows, list) or len(rows) < 1:
+              raise RuntimeError("Supabase read returned no visible apartment rows")
+
+          print("SUCCESS: Supabase apartments SELECT returned at least one row.")
+          PY
