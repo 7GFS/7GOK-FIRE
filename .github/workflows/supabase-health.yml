@@ -30,7 +30,7 @@ jobs:
 
           source = pathlib.Path("index.html").read_text(encoding="utf-8")
           def config(name):
-              match = re.search(r"\\b" + name + r"\\s*=\\s*['\"]([^'\"]+)['\"]", source)
+              match = re.search(r"\b" + name + r"\s*=\s*['\"]([^'\"]+)['\"]", source)
               if not match:
                   raise RuntimeError(f"{name} not found in index.html")
               return match.group(1)
