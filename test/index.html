@@ -2902,6 +2902,61 @@ footer.footer .footer-note-line{display:block;margin:0;}
     width:56px !important;min-width:56px !important;height:56px !important;font-size:36px !important;
   }
 }
+/* v77: legible direction + GPS line and a single cluster of action buttons */
+#mapModal #viewer #mapDirectionGuide{
+ display:grid !important;grid-template-columns:60px minmax(0,1fr) !important;
+ column-gap:12px !important;row-gap:8px !important;align-items:center !important;padding:12px !important;
+}
+#mapModal #viewer #mapDirectionGuide.hidden{display:none !important;}
+#mapModal #viewer #mapDirectionGuide > .direction-arrow{grid-column:1 !important;grid-row:1 !important;}
+#mapModal #viewer #mapDirectionGuide > .direction-body{
+ grid-column:2 !important;grid-row:1 !important;min-width:0 !important;
+ font-size:15px !important;line-height:1.45 !important;
+}
+#mapModal #viewer #mapDirectionGuide > .direction-body strong{
+ font-size:16px !important;line-height:1.35 !important;
+}
+#mapModal #viewer #mapDirectionGuide > .direction-note{
+ grid-column:1 / -1 !important;grid-row:2 !important;
+ width:100% !important;margin:0 !important;color:#fbd6b9 !important;
+ font-size:12px !important;line-height:1.45 !important;overflow-wrap:anywhere;
+}
+#mapModal #viewer #mapDirectionGuide > .direction-actions{
+ grid-column:1 / -1 !important;grid-row:3 !important;
+ width:100% !important;min-width:0 !important;justify-content:flex-start !important;
+}
+#mapModal #viewer #mapDirectionGuide .direction-actions-left{
+ width:100% !important;display:flex !important;flex-wrap:wrap !important;
+ align-items:center !important;justify-content:flex-start !important;gap:6px !important;
+}
+#mapModal #viewer #mapDirectionGuide #mapDirectionClose{
+ margin-left:0 !important;flex:0 0 auto !important;
+}
+#pinPhotoModal .pin-photo-info{
+ white-space:normal !important;padding:12px 16px !important;
+ font-size:14px !important;line-height:1.45 !important;
+}
+#pinPhotoModal .pin-info-row{
+ display:flex;align-items:baseline;justify-content:space-between;
+ gap:12px;padding:10px 0;border-bottom:1px solid #34465d;
+}
+#pinPhotoModal .pin-info-row:last-child{border-bottom:0;}
+#pinPhotoModal .pin-info-label{color:#c6d5e5;flex:0 0 auto;font-weight:600;font-size:13px;}
+#pinPhotoModal .pin-info-value{
+ color:#fff;font-size:15px;font-weight:650;min-width:0;text-align:right;overflow-wrap:anywhere;
+}
+#pinPhotoModal .pin-info-pressure .pin-info-value{font-size:19px;font-weight:800;}
+#pinPhotoModal .pin-info-location{display:flex;flex-direction:column;align-items:stretch;gap:3px;}
+#pinPhotoModal .pin-info-location .pin-info-value{text-align:left;font-size:15px;}
+@media(max-width:420px){
+ #mapModal #viewer #mapDirectionGuide{
+  grid-template-columns:56px minmax(0,1fr) !important;column-gap:10px !important;padding:10px !important;
+ }
+ #mapModal #viewer #mapDirectionGuide > .direction-note{font-size:11px !important;letter-spacing:-.025em;}
+ #mapModal #viewer #mapDirectionGuide .direction-actions-left{gap:4px !important;}
+ #mapModal #viewer #mapDirectionGuide .direction-actions-left > button{padding:6px 7px !important;font-size:11px !important;}
+ #pinPhotoModal .pin-photo-info{padding:10px 13px !important;}
+}
 </style><style id="sticky-search-spreadsheet-v75">
 /* 검색 패널이 상단에 닿으면 그 아래 단지 목록만 스크롤되는 '틀 고정' 동작 */
 .hero-search-stage{position:relative !important;overflow:visible !important;min-height:100% !important;}
@@ -2974,7 +3029,7 @@ footer.footer .footer-note-line{display:block;margin:0;}
 <div class="nearby-controls"><button class="button blue" id="findNearby" type="button">내 주변 아파트 찾기</button><span class="small muted">위치 권한을 허용하면 가까운 단지를 추천합니다.</span></div>
 <section aria-live="polite" class="nearby-results hidden" id="nearbyResults"><div class="nearby-title" id="nearbyTitle"></div><div class="nearby-cards" id="nearbyCards"></div></section>
 <div aria-hidden="true" class="sticky-list-boundary"></div></section><section aria-label="조회 대상 현황" class="main-search-panel sticky-summary-shell"><div class="search-summary orange-status-accent"><div class="summary-lined-section"><div class="counts"><span class="count-heading-wrap"><strong id="count">58개 단지</strong><span class="demo-count-badge" id="demoCountBadge">시연용 1개 포함</span></span><span class="muted" id="registered">도면 등록 확인 중</span></div><div class="status"><i class="dot" id="dot"></i><span id="connection">Supabase 연결 설정 대기</span></div></div></div></section><section class="panel adminbar hidden" id="adminBar"><div><strong>관리자 모드</strong><div class="tiny muted" id="adminState">위치도 등록·수정 가능</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="button blue" id="dashboardOpen" type="button">구축 현황판</button><button class="button ghost" id="issueAdminOpen" type="button">오류 신고 관리 <span id="issuePendingCount"></span></button><button class="button ghost" id="demoRegister" type="button">시연용 대상 등록</button><button class="button blue" id="seed">기본 58개 단지 등록</button></div></section><div class="alert hidden" id="notice" role="status"></div><section aria-live="polite" class="list" id="list"></section><footer class="footer"><div class="footer-note-row"><span class="footer-note-marker">※</span><span class="footer-note-copy">실제 출동 시 시설 위치와 최신 등록정보를 확인하세요.</span></div><div class="footer-note-row"><span class="footer-note-marker">※</span><div class="footer-note-copy"><div class="footer-note-line">카카오맵과 송수구 사진 조회에는 인터넷 연결이 필요합니다.</div><div class="footer-note-line">URL을 아는 사람은 누구나 조회할 수 있으므로 공유 범위에 유의하세요.</div><div class="footer-note-line">일반 대원은 로그인 없이 조회 가능하며, 관리자만 로그인합니다.</div></div></div><div class="footer-note-row"><span class="footer-note-marker">※</span><span class="footer-note-copy">오류 신고 후 처리현황은 상단 「내 신고현황」에서 확인할 수 있습니다.</span></div></footer></div></main>
-<div aria-label="위치도 확인" aria-modal="true" class="modal hidden" id="mapModal" role="dialog"><div class="modal-top"><div style="min-width:0"><div id="mapName" style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div class="small muted" id="mapAddress"></div><div aria-live="polite" class="map-last-updated" id="mapLastUpdated">위치정보 최종 수정: 확인 중</div></div><button class="button" id="mapClose">닫기 ×</button></div><div aria-hidden="true" class="mapmeta hidden" id="mapMeta"></div><div class="no-standpipe-control hidden" id="noStandpipeControl"><span class="notice" id="noStandpipeState">송수구 설치 여부: 확인 전</span><button class="button ghost" id="noStandpipeToggle" type="button">송수구 없음으로 지정</button></div><div class="viewer" id="viewer"><div aria-label="카카오맵 아파트 단지 및 송수구 위치" class="hidden" id="kakaoMap"></div><div class="map-stage" id="mapStage"><img alt="연결송수구 위치도" class="hidden" id="mapImage"/><div aria-label="연결송수구 위치 표식" class="pin-layer" id="pinLayer"></div></div><div class="viewer-text" id="noMap">위치도를 확인 중입니다.</div><div class="map-hint" id="pinHint"><span aria-hidden="true" class="map-hint-icon">●</span><span class="map-hint-text"><strong>빨간 표식(●)을 터치하세요!</strong> 선택한 송수구까지의 거리·방향을 확인하고, 사진은 별도 버튼으로 볼 수 있습니다.</span></div><div class="map-bottom-stack"><div aria-live="off" class="direction-guide hidden" id="mapDirectionGuide" role="status"><div aria-hidden="true" class="direction-arrow"><span id="mapDirectionArrow">↑</span></div><div class="direction-body"><strong id="mapDirectionTitle">선택한 송수구</strong><div id="mapDirectionValue">위치 확인 필요</div><div class="direction-note" id="mapDirectionNote">직선거리 · 북쪽 기준 방위(실제 진입로와 다름)</div></div><div class="direction-actions"><div class="direction-actions-left"><button aria-label="송수구 사진·정보 보기" class="direction-thumbnail" id="mapDirectionThumb" type="button"><img alt="송수구 사진 미리보기" class="hidden" id="mapDirectionThumbImg"/><span id="mapDirectionThumbEmpty">사진 미등록</span></button><button class="direction-photo-button" id="mapDirectionPhoto" type="button">사진·정보 보기</button><button class="issue-link" id="mapDirectionReport" type="button">정보 오류 신고</button><button id="mapCompassStart" type="button">나침반 켜기</button><button class="hidden" id="mapDirectionRetry" type="button">위치 다시 확인</button></div><button id="mapDirectionClose" type="button">안내 닫기</button></div></div></div><div class="toolbar map-independent-toolbar"><button aria-label="송수구 상세정보 보기" aria-pressed="false" class="button" id="pinViewToggle" type="button">상세 보기</button><button class="button blue" id="mapMyLocation" type="button">◎ 내 위치</button><button aria-label="단지 전체 보기 (화면 맞춤)" class="button" id="reset">단지보기</button><button aria-hidden="true" class="button hidden" id="minus" tabindex="-1">− 축소</button><button aria-hidden="true" class="button hidden" id="plus" tabindex="-1">+ 확대</button><button aria-pressed="false" class="button blue" id="landscapeToggle" type="button">⤢ 가로 보기</button><button class="button blue hidden" id="uploadButton">도면 등록·교체</button><button class="button red hidden" id="deleteButton">도면 삭제</button><button class="button blue hidden" id="addPinButton">● 송수구 표식 추가</button><button class="button ghost hidden" id="addPinFromGPS" type="button">사진 GPS로 위치 등록</button><button class="button blue hidden" id="batchOpen" type="button">사진 일괄 등록</button><button class="button ghost hidden" id="optimizeOldPhotos" title="이 단지의 기존 대용량 송수구 사진을 확인 후 압축" type="button">기존 사진 최적화</button><button class="button ghost hidden" id="cancelPinButton">위치 지정 취소</button><input accept="image/png,image/jpeg" class="hidden" id="fileInput" type="file"/></div></div><div class="geo-map-control hidden" id="geoMapControl"><span class="geo-status" id="geoStatus">아파트 주소를 지도에서 찾는 중입니다.</span><div aria-label="GPS 위치 신뢰도" class="gps-quality-panel" id="gpsQualityPanel"><div class="gps-quality-row"><span aria-hidden="true" class="gps-quality-dot is-pending" id="gpsQualityDot"></span><span class="gps-line" id="gpsMapInfo" role="status">아파트 지도를 열면 GPS 위치 확인을 자동으로 시도합니다.</span><button class="button gps-retry" id="gpsRetryButton" type="button">위치 재측정</button></div><div class="gps-quality-warning hidden" id="gpsQualityWarning" role="status">GPS 오차가 큽니다. 건물 밖에서 재측정하고 송수구 사진·현장 구조물을 확인하세요.</div></div><div aria-label="기존 표식의 지도 좌표 재지정" class="geo-legacy hidden" id="geoLegacy"></div><button class="button blue hidden" id="confirmAptLocation" type="button">단지 중심 위치 확정</button><button class="button ghost hidden" id="retryAptLocation" type="button">주소 재검색</button></div></div>
+<div aria-label="위치도 확인" aria-modal="true" class="modal hidden" id="mapModal" role="dialog"><div class="modal-top"><div style="min-width:0"><div id="mapName" style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div class="small muted" id="mapAddress"></div><div aria-live="polite" class="map-last-updated" id="mapLastUpdated">위치정보 최종 수정: 확인 중</div></div><button class="button" id="mapClose">닫기 ×</button></div><div aria-hidden="true" class="mapmeta hidden" id="mapMeta"></div><div class="no-standpipe-control hidden" id="noStandpipeControl"><span class="notice" id="noStandpipeState">송수구 설치 여부: 확인 전</span><button class="button ghost" id="noStandpipeToggle" type="button">송수구 없음으로 지정</button></div><div class="viewer" id="viewer"><div aria-label="카카오맵 아파트 단지 및 송수구 위치" class="hidden" id="kakaoMap"></div><div class="map-stage" id="mapStage"><img alt="연결송수구 위치도" class="hidden" id="mapImage"/><div aria-label="연결송수구 위치 표식" class="pin-layer" id="pinLayer"></div></div><div class="viewer-text" id="noMap">위치도를 확인 중입니다.</div><div class="map-hint" id="pinHint"><span aria-hidden="true" class="map-hint-icon">●</span><span class="map-hint-text"><strong>빨간 표식(●)을 터치하세요!</strong> 선택한 송수구까지의 거리·방향을 확인하고, 사진은 별도 버튼으로 볼 수 있습니다.</span></div><div class="map-bottom-stack"><div aria-live="off" class="direction-guide hidden" id="mapDirectionGuide" role="status"><div aria-hidden="true" class="direction-arrow"><span id="mapDirectionArrow">↑</span></div><div class="direction-body"><strong id="mapDirectionTitle">선택한 송수구</strong><div id="mapDirectionValue">위치 확인 필요</div></div><div class="direction-note" id="mapDirectionNote">직선거리 · 북쪽 기준 방위(실제 진입로와 다름)</div><div class="direction-actions"><div class="direction-actions-left"><button aria-label="송수구 사진·정보 보기" class="direction-thumbnail" id="mapDirectionThumb" type="button"><img alt="송수구 사진 미리보기" class="hidden" id="mapDirectionThumbImg"/><span id="mapDirectionThumbEmpty">사진 미등록</span></button><button class="direction-photo-button" id="mapDirectionPhoto" type="button">사진·정보 보기</button><button class="issue-link" id="mapDirectionReport" type="button">정보 오류 신고</button><button id="mapDirectionClose" type="button">안내 닫기</button><button id="mapCompassStart" type="button">나침반 켜기</button><button class="hidden" id="mapDirectionRetry" type="button">위치 다시 확인</button></div></div></div></div><div class="toolbar map-independent-toolbar"><button aria-label="송수구 상세정보 보기" aria-pressed="false" class="button" id="pinViewToggle" type="button">상세 보기</button><button class="button blue" id="mapMyLocation" type="button">◎ 내 위치</button><button aria-label="단지 전체 보기 (화면 맞춤)" class="button" id="reset">단지보기</button><button aria-hidden="true" class="button hidden" id="minus" tabindex="-1">− 축소</button><button aria-hidden="true" class="button hidden" id="plus" tabindex="-1">+ 확대</button><button aria-pressed="false" class="button blue" id="landscapeToggle" type="button">⤢ 가로 보기</button><button class="button blue hidden" id="uploadButton">도면 등록·교체</button><button class="button red hidden" id="deleteButton">도면 삭제</button><button class="button blue hidden" id="addPinButton">● 송수구 표식 추가</button><button class="button ghost hidden" id="addPinFromGPS" type="button">사진 GPS로 위치 등록</button><button class="button blue hidden" id="batchOpen" type="button">사진 일괄 등록</button><button class="button ghost hidden" id="optimizeOldPhotos" title="이 단지의 기존 대용량 송수구 사진을 확인 후 압축" type="button">기존 사진 최적화</button><button class="button ghost hidden" id="cancelPinButton">위치 지정 취소</button><input accept="image/png,image/jpeg" class="hidden" id="fileInput" type="file"/></div></div><div class="geo-map-control hidden" id="geoMapControl"><span class="geo-status" id="geoStatus">아파트 주소를 지도에서 찾는 중입니다.</span><div aria-label="GPS 위치 신뢰도" class="gps-quality-panel" id="gpsQualityPanel"><div class="gps-quality-row"><span aria-hidden="true" class="gps-quality-dot is-pending" id="gpsQualityDot"></span><span class="gps-line" id="gpsMapInfo" role="status">아파트 지도를 열면 GPS 위치 확인을 자동으로 시도합니다.</span><button class="button gps-retry" id="gpsRetryButton" type="button">위치 재측정</button></div><div class="gps-quality-warning hidden" id="gpsQualityWarning" role="status">GPS 오차가 큽니다. 건물 밖에서 재측정하고 송수구 사진·현장 구조물을 확인하세요.</div></div><div aria-label="기존 표식의 지도 좌표 재지정" class="geo-legacy hidden" id="geoLegacy"></div><button class="button blue hidden" id="confirmAptLocation" type="button">단지 중심 위치 확정</button><button class="button ghost hidden" id="retryAptLocation" type="button">주소 재검색</button></div></div>
 <div aria-label="연결송수구 사진" aria-modal="true" class="pin-photo hidden" id="pinPhotoModal" role="dialog">
 <div class="pin-photo-header"><div style="min-width:0"><strong id="pinPhotoName">연결송수구</strong><div class="small muted" id="pinPhotoApartment"></div></div><button class="button" id="pinPhotoClose">닫기 ×</button></div>
 <div class="pin-photo-stage" id="pinPhotoStage"><img alt="선택한 연결송수구 실제 사진" class="hidden" id="pinPhotoImage"/><div class="pin-photo-empty" id="pinPhotoEmpty">사진을 불러오는 중입니다.</div></div>
@@ -3546,7 +3601,18 @@ function closePinPhoto(){photoToken++;activePhotoPin=null;$('pinPhotoModal').cla
 async function openPinPhoto(p){
  activePhotoPin=p;const ticket=++photoToken;
  $('pinPhotoName').textContent=p.building||'연결송수구';$('pinPhotoApartment').textContent=selected?.name||'';
- $('pinPhotoInfo').textContent=[p.pressure_range?'압력범위: '+p.pressure_range:null,p.supply_zone?'송수구역: '+p.supply_zone:null,p.memo?'설치 위치: '+p.memo:'설치 위치 메모가 등록되지 않았습니다.'].filter(Boolean).join('\n');
+ // Display pressure, service zone, and installation position as distinct readable rows.
+ const info=$('pinPhotoInfo');info.replaceChildren();
+ for(const [label,value,kind] of [
+  ['송수압력범위',p.pressure_range||'미등록','pressure'],
+  ['송수구역',p.supply_zone||'미등록','zone'],
+  ['설치위치',p.memo||'설치 위치 메모가 등록되지 않았습니다.','location']
+ ]){
+  const row=document.createElement('div');row.className='pin-info-row pin-info-'+kind;
+  const key=document.createElement('span');key.className='pin-info-label';key.textContent=label;
+  const val=document.createElement('span');val.className='pin-info-value';val.textContent=value;
+  row.append(key,val);info.append(row);
+ }
  $('pinPhotoModal').classList.remove('hidden');$('editPinFromPhoto').classList.toggle('hidden',!isAdmin);$('deletePinFromPhoto').classList.toggle('hidden',!isAdmin);
  const img=$('pinPhotoImage');img.classList.add('hidden');img.removeAttribute('src');
  $('pinPhotoEmpty').classList.remove('hidden');$('pinPhotoEmpty').textContent=p.photo_path?'실제 송수구 사진을 불러오는 중입니다.':'등록된 실제 사진이 없습니다.';photoReset();
@@ -3816,7 +3882,7 @@ function updateDirectionGuide(){
   const dir=dirs[Math.round(degree/45)%8];
   angle=compassHeading===null?degree:normalizeHeading(degree-compassHeading);
   value=`약 ${readableDistance(m)} · ${dir}쪽 (${Math.round(degree)}°)`;
-  note=`직선거리 · ${compassHeading===null?'북쪽 기준 방위':'휴대전화 위쪽 기준 실시간 방향'} / GPS 오차 약 ${Math.round(gpsPosition.accuracy||0)}m · 실제 진입경로와 다름`;
+  note=`직선거리 · ${compassHeading===null?'북쪽 기준':'휴대전화 기준'} 방향 · GPS 오차 약 ${Math.round(gpsPosition.accuracy||0)}m · 진입경로와 다름`;
   if(m<Math.max(10,Number(gpsPosition.accuracy)||0))note+=' · 목적지와 GPS 오차범위가 겹쳐 방향이 부정확할 수 있음';
  }
  $('mapDirectionTitle').textContent=name;
