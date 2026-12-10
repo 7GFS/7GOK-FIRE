@@ -2888,6 +2888,20 @@ footer.footer .footer-note-line{display:block;margin:0;}
 #mapModal.manual-landscape #viewer > .map-independent-toolbar > .button{min-height:33px !important;padding:5px 8px !important;font-size:11px !important;}
 /* Hide the map control buttons while standpipe guidance is open. */
 #mapModal #viewer.map-pin-details-open > .map-independent-toolbar{display:none !important;}
+/* v76 - Make the direction arrow prominent without changing the three-button hide/show logic. */
+#mapModal #viewer #mapDirectionGuide{column-gap:14px !important;}
+#mapModal #viewer #mapDirectionGuide .direction-arrow{
+  width:60px !important;min-width:60px !important;height:60px !important;
+  box-sizing:border-box !important;border-width:3px !important;border-radius:10px !important;
+  font-size:39px !important;font-weight:900 !important;line-height:1 !important;
+}
+#mapModal #viewer #mapDirectionGuide .direction-body{min-width:0 !important;flex:1 1 0 !important;}
+@media(max-width:420px){
+  #mapModal #viewer #mapDirectionGuide{column-gap:10px !important;}
+  #mapModal #viewer #mapDirectionGuide .direction-arrow{
+    width:56px !important;min-width:56px !important;height:56px !important;font-size:36px !important;
+  }
+}
 </style><style id="sticky-search-spreadsheet-v75">
 /* 검색 패널이 상단에 닿으면 그 아래 단지 목록만 스크롤되는 '틀 고정' 동작 */
 .hero-search-stage{position:relative !important;overflow:visible !important;min-height:100% !important;}
