@@ -2946,8 +2946,29 @@ footer.footer .footer-note-line{display:block;margin:0;}
  color:#fff;font-size:15px;font-weight:650;min-width:0;text-align:right;overflow-wrap:anywhere;
 }
 #pinPhotoModal .pin-info-pressure .pin-info-value{font-size:19px;font-weight:800;}
-#pinPhotoModal .pin-info-location{display:flex;flex-direction:column;align-items:stretch;gap:3px;}
-#pinPhotoModal .pin-info-location .pin-info-value{text-align:left;font-size:15px;}
+/* 설치위치도 다른 항목처럼 좌측 항목명 / 우측 내용으로 정렬 */
+#pinPhotoModal .pin-info-location{
+ display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;
+ margin:5px -5px 0;padding:12px 8px 10px;
+ border-left:3px solid #EA580C;border-radius:6px;
+ background:linear-gradient(90deg,rgba(234,88,12,.11),rgba(234,88,12,0) 65%);
+}
+#pinPhotoModal .pin-info-location .pin-info-label{
+ display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+}
+#pinPhotoModal .pin-info-location .pin-info-label::before{
+ content:"⌖";display:inline-grid;place-items:center;flex:none;
+ width:19px;height:19px;border:1px solid rgba(234,88,12,.6);border-radius:5px;
+ background:rgba(234,88,12,.14);color:#ff944d;font-size:17px;line-height:1;font-weight:700;
+}
+#pinPhotoModal .pin-info-location .pin-info-value{
+ text-align:right;font-size:15px;min-width:0;overflow-wrap:anywhere;line-height:1.5;
+}
+@media(max-width:420px){
+ #pinPhotoModal .pin-info-location{gap:9px;padding-right:7px;}
+ #pinPhotoModal .pin-info-location .pin-info-label{font-size:12px;gap:4px;}
+ #pinPhotoModal .pin-info-location .pin-info-value{font-size:14px;}
+}
 @media(max-width:420px){
  #mapModal #viewer #mapDirectionGuide{
   grid-template-columns:56px minmax(0,1fr) !important;column-gap:10px !important;padding:10px !important;
