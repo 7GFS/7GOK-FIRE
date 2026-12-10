@@ -2886,6 +2886,8 @@ footer.footer .footer-note-line{display:block;margin:0;}
 }
 #mapModal.manual-landscape #viewer > .map-independent-toolbar{bottom:5px !important;gap:7px !important;}
 #mapModal.manual-landscape #viewer > .map-independent-toolbar > .button{min-height:33px !important;padding:5px 8px !important;font-size:11px !important;}
+/* Hide the map control buttons while standpipe guidance is open. */
+#mapModal #viewer.map-pin-details-open > .map-independent-toolbar{display:none !important;}
 </style><style id="sticky-search-spreadsheet-v75">
 /* 검색 패널이 상단에 닿으면 그 아래 단지 목록만 스크롤되는 '틀 고정' 동작 */
 .hero-search-stage{position:relative !important;overflow:visible !important;min-height:100% !important;}
@@ -3706,6 +3708,7 @@ async function updateDirectionThumbnail(p){
 function resetDirectionGuide(){
  directionPin=null;directionThumbToken++;clearDirectionThumbnail();
  $('mapDirectionGuide').classList.add('hidden');$('mapDirectionRetry').classList.add('hidden');
+ $('viewer').classList.remove('map-pin-details-open');
  syncSelectedPinLabels();
 }
 function setDirectionPin(p){directionPin=p;syncSelectedPinLabels();updateDirectionGuide();void updateDirectionThumbnail(p);if(!compassHandler)void startCompass(true)}
@@ -3785,6 +3788,7 @@ function updateDirectionGuide(){
  const p=directionPin;
  const valid=!!p&&isGeoPoint(p.latitude,p.longitude)&&!!geoMap;
  $('mapDirectionGuide').classList.toggle('hidden',!valid);
+ $('viewer').classList.toggle('map-pin-details-open',valid);
  if(!valid)return;
  const name=p.building||'연결송수구';
  const oldGps=!gpsPosition||Date.now()-gpsPosition.at>60000;
