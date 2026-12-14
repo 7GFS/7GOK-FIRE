@@ -4797,4 +4797,141 @@ footer.footer .app-version-info{margin-top:13px;padding-top:10px;text-align:cent
 @media(max-width:760px){
  .hero-search-stage > .stage-hero-photo img{object-position:right top !important;}
 }
-</style></body></html>
+</style><style id="photo-drag-workflow-v84">
+/* Administrator photo intake: keep the original fields and all save/EXIF checks. */
+#pinEditorModal .photo-dropzone,#batchModal .photo-dropzone{
+ display:block;position:relative;min-height:104px;box-sizing:border-box;
+ padding:13px 14px;margin:9px 0;border:2px dashed #6486a9;border-radius:12px;
+ background:linear-gradient(120deg,rgba(31,52,76,.9),rgba(18,36,58,.95));
+ color:#eef5fd;cursor:pointer;transition:border-color .15s,background .15s;
+}
+#pinEditorModal .photo-dropzone.is-dragover,#batchModal .photo-dropzone.is-dragover{
+ border-color:#ff812f;background:rgba(234,88,12,.20);box-shadow:0 0 0 3px rgba(234,88,12,.17);
+}
+.photo-dropzone .drop-helper{display:block;font-size:12px;font-weight:500;color:#c9d9eb;margin:6px 0;line-height:1.5;}
+.photo-dropzone input[type=file]{display:block;width:100%;max-width:100%;margin-top:8px !important;cursor:pointer;}
+.photo-dropzone .file-drop-preview{display:flex;align-items:center;gap:9px;margin-top:9px;padding:7px;
+ border-radius:8px;background:rgba(9,20,34,.73);font-size:12px;overflow-wrap:anywhere;}
+.photo-dropzone .file-drop-preview.hidden{display:none!important;}
+.photo-dropzone .file-drop-preview img{width:62px;height:50px;object-fit:cover;border-radius:6px;border:1px solid #69809b;}
+#mapModal .geo-pin.photo-drop-target .geo-pin-dot{outline:5px solid #ff812f;outline-offset:4px;}
+</style>
+<script id="photo-drag-workflow-v84-js">
+(function(){
+ 'use strict';
+ const singleInput=document.getElementById('pinPhotoFile');
+ const batchInput=document.getElementById('batchFiles');
+ const singleLabel=singleInput&&singleInput.closest('label');
+ const batchLabel=batchInput&&batchInput.closest('label');
+ if(!singleLabel||!batchLabel)return;
+ function fileOK(file){return !!file&&['image/jpeg','image/png'].includes(file.type)&&file.size>0&&file.size<=10*1024*1024;}
+ function assignToInput(input,files){
+  if(typeof DataTransfer!=='function'){
+   alert('이 브라우저는 사진 끌어놓기를 지원하지 않습니다. 파일 선택 버튼을 이용하세요.');return;
+  }
+  const transfer=new DataTransfer();
+  for(const file of files)transfer.items.add(file);
+  try{input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}
+  catch(error){alert('사진을 등록창에 전달하지 못했습니다. 파일 선택 버튼을 이용하세요.');console.warn(error);}
+ }
+ function attachDropZone(label,input,multiple){
+  label.classList.add('photo-dropzone');
+  const helper=document.createElement('span');helper.className='drop-helper';
+  helper.textContent=multiple?'여기에 사진 여러 장을 끌어놓으세요. 추가 선택도 가능하며 기존 목록은 유지됩니다.':'사진을 여기에 끌어놓거나 아래 파일 선택을 누르세요. 지도 표식 위로 직접 끌어놓아도 됩니다.';
+  label.insertBefore(helper,input);
+  const isFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+  label.addEventListener('dragenter',e=>{if(!isFiles(e))return;e.preventDefault();label.classList.add('is-dragover');});
+  label.addEventListener('dragover',e=>{if(!isFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';label.classList.add('is-dragover');});
+  label.addEventListener('dragleave',e=>{if(!label.contains(e.relatedTarget))label.classList.remove('is-dragover');});
+  label.addEventListener('drop',e=>{
+   if(!isFiles(e))return;e.preventDefault();e.stopPropagation();label.classList.remove('is-dragover');
+   const files=Array.from(e.dataTransfer.files||[]);
+   if(!files.length)return;
+   if(!multiple&&files.length>1){alert('한 송수구 표식에는 한 장만 연결할 수 있습니다. 여러 장은 사진 일괄 등록 기능을 이용하세요.');return;}
+   if(files.some(f=>!fileOK(f))){alert('JPG·PNG 사진만 등록할 수 있으며 사진당 최대 10MB입니다.');return;}
+   assignToInput(input,files);
+  });
+ }
+ attachDropZone(singleLabel,singleInput,false);
+ attachDropZone(batchLabel,batchInput,true);
+ const preview=document.createElement('div');preview.className='file-drop-preview hidden';
+ const previewImage=document.createElement('img');previewImage.alt='등록할 송수구 사진 미리보기';
+ const previewName=document.createElement('span');preview.append(previewImage,previewName);singleLabel.append(preview);
+ let photoPreviewURL=null;
+ function clearPreview(){if(photoPreviewURL)URL.revokeObjectURL(photoPreviewURL);photoPreviewURL=null;preview.classList.add('hidden');previewImage.removeAttribute('src');previewName.textContent='';}
+ singleInput.addEventListener('change',()=>{
+  clearPreview();const f=singleInput.files?.[0];if(!f)return;
+  if(!fileOK(f)){document.getElementById('pinEditorError').textContent='JPG·PNG 10MB 이하 사진만 가능합니다.';return;}
+  photoPreviewURL=URL.createObjectURL(f);previewImage.src=photoPreviewURL;previewName.textContent=f.name+' · '+(f.size/1048576).toFixed(1)+'MB · 저장 버튼을 눌러야 반영됩니다.';
+  preview.classList.remove('hidden');
+ });
+ const observer=new MutationObserver(()=>{if(document.getElementById('pinEditorModal').classList.contains('hidden'))clearPreview();});
+ observer.observe(document.getElementById('pinEditorModal'),{attributes:true,attributeFilter:['class']});
+ // Replacing one existing marker is a two-step workflow: drop image, review and press Save.
+ const map=document.getElementById('kakaoMap');
+ if(map){
+  map.addEventListener('dragover',e=>{
+   const marker=e.target.closest?.('.geo-pin');
+   if(!isAdmin||!marker||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;
+   e.preventDefault();e.dataTransfer.dropEffect='copy';marker.classList.add('photo-drop-target');
+  });
+  map.addEventListener('dragleave',e=>{const marker=e.target.closest?.('.geo-pin');if(marker)marker.classList.remove('photo-drop-target');});
+  map.addEventListener('drop',e=>{
+   const marker=e.target.closest?.('.geo-pin');
+   if(!isAdmin||!marker)return;
+   e.preventDefault();e.stopPropagation();marker.classList.remove('photo-drop-target');
+   const files=Array.from(e.dataTransfer?.files||[]);
+   if(files.length!==1||!fileOK(files[0])){alert('송수구 표식에 JPG·PNG 사진 한 장(10MB 이하)을 놓으세요.');return;}
+   const pin=pins.find(p=>String(p.id)===marker.dataset.pinId);
+   if(!pin)return;
+   openPinEditor(pin,null);assignToInput(singleInput,files);
+  });
+ }
+ // When a saved photograph is open, dropping a new picture opens that exact marker's editor.
+ const photoModal=document.getElementById('pinPhotoModal');
+ if(photoModal){
+  photoModal.addEventListener('dragover',e=>{if(!isAdmin||!activePhotoPin||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+  photoModal.addEventListener('drop',e=>{
+   if(!isAdmin||!activePhotoPin)return;
+   e.preventDefault();e.stopPropagation();const files=Array.from(e.dataTransfer?.files||[]);
+   if(files.length!==1||!fileOK(files[0])){alert('기존 송수구 사진 교체는 JPG·PNG 한 장(10MB 이하)만 가능합니다.');return;}
+   const pin=activePhotoPin;openPinEditor(pin,null);assignToInput(singleInput,files);
+  });
+ }
+ // Keep all existing batch records when adding more files; do not silently overwrite typed fields.
+ batchInput.onchange=async()=>{
+  if(batchSaving)return;
+  const files=Array.from(batchInput.files||[]);batchInput.value='';
+  if(!files.length)return;
+  const invalid=files.find(f=>!fileOK(f));
+  if(invalid){batchUpdateStatus(invalid.name+': JPG·PNG 사진은 각 10MB 이하만 허용됩니다.');return;}
+  const key=f=>[f.name,f.size,f.lastModified].join('::');
+  const known=new Set(batchItems.map(item=>key(item.file)));
+  const fresh=files.filter(f=>{const k=key(f);if(known.has(k))return false;known.add(k);return true;});
+  if(batchItems.length+fresh.length>20){batchUpdateStatus('일괄 등록은 총 20장까지 가능합니다. 현재 '+batchItems.length+'장, 추가 요청 '+fresh.length+'장.');return;}
+  if(!fresh.length){batchUpdateStatus('이미 목록에 있는 사진입니다. 다른 사진을 추가하세요.');return;}
+  const ticket=++batchLoadTicket;
+  const added=fresh.map((file,i)=>{
+   const match=file.name.match(/(?:^|[^0-9])(\d{1,4})\s*동/);
+   return {no:batchItems.length+i+1,file,lat:null,lng:null,
+    building:match?match[1]+'동 연결송수구':'',pressure:'',zone:'',memo:'',confirmed:false,saved:false,error:''};
+  });
+  batchItems.push(...added);
+  batchUpdateStatus(added.length+'장 추가 · 사진 GPS 확인 중…');batchDrawList();
+  for(let i=0;i<added.length;i++){
+   if(ticket!==batchLoadTicket)return;
+   const item=added[i];
+   try{const bytes=await item.file.arrayBuffer();if(ticket!==batchLoadTicket)return;
+    const gps=exifExtractGPS(bytes);
+    if(gps&&isGeoPoint(gps.latitude,gps.longitude)){item.lat=gps.latitude;item.lng=gps.longitude;}
+   }catch(e){item.error='사진 GPS 판독 실패: '+errorMessage(e);}
+   batchUpdateStatus((i+1)+'/'+added.length+'장 추가 분석 완료');
+  }
+  batchDrawList();batchUpdateStatus('등록 대기 '+batchItems.filter(i=>!i.saved).length+'장 · GPS 확인 '+batchItems.filter(batchGPS).length+'장 · 좌표 없는 사진 '+batchItems.filter(i=>!batchGPS(i)).length+'장. 파일명에서 추출한 동 번호는 실제 확인 후 저장하세요.');
+ };
+ // Prevent browser navigation when a file misses a visible drop target during admin editing.
+ document.addEventListener('dragover',e=>{if(isAdmin&&Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault();});
+ document.addEventListener('drop',e=>{if(isAdmin&&Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault();});
+})();
+</script>
+</body></html>
