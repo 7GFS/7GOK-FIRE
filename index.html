@@ -4934,4 +4934,74 @@ footer.footer .app-version-info{margin-top:13px;padding-top:10px;text-align:cent
  document.addEventListener('drop',e=>{if(isAdmin&&Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault();});
 })();
 </script>
+<style id="site-footer-access-qr-test-v85">
+/* Small access card at the very bottom of the landing page, no third-party QR service. */
+footer.footer .site-access-footer{
+  margin:15px auto 0;padding:12px 13px;border:1px solid #40536c;border-radius:12px;
+  background:#13233a;color:#eaf1fa;display:flex;align-items:center;gap:13px;
+  max-width:560px;box-sizing:border-box;
+}
+footer.footer .site-access-qr{
+  display:block;flex:0 0 92px;width:92px;height:92px;padding:6px;
+  box-sizing:border-box;background:#fff;border-radius:7px;
+}
+footer.footer .site-access-copy{flex:1;min-width:0;}
+footer.footer .site-access-copy strong{display:block;font-size:13px;margin-bottom:5px;color:#fff;}
+footer.footer .site-access-domain{
+  display:block;font-size:12px;line-height:1.5;color:#cbd5e1;
+  overflow-wrap:anywhere;word-break:break-word;user-select:text;
+}
+footer.footer .site-access-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  margin-top:8px;border:1px solid #fb923c;border-radius:7px;
+  background:#c2410c;color:#fff;padding:7px 13px;font-size:12px;
+  font-weight:750;min-height:34px;cursor:pointer;
+}
+footer.footer .site-access-btn:focus-visible{outline:2px solid #fda16a;outline-offset:2px;}
+footer.footer .site-access-copy-status{font-size:11px;margin-left:9px;color:#badfd0;}
+@media(max-width:360px){
+ footer.footer .site-access-footer{padding:9px;gap:9px;}
+ footer.footer .site-access-qr{width:78px;height:78px;flex-basis:78px;}
+ footer.footer .site-access-domain{font-size:11px;}
+}
+</style>
+<script id="site-footer-access-qr-test-v85-js">
+(function(){
+ 'use strict';
+ const footer=document.querySelector('main.wrap footer.footer');
+ if(!footer||footer.querySelector('.site-access-footer'))return;
+ const url='https://7gfs.github.io/7GOK-FIRE/';
+ const panel=document.createElement('div');panel.className='site-access-footer';
+ panel.setAttribute('aria-label','웹앱 접속 QR코드 및 주소');
+ const qr=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ qr.classList.add('site-access-qr');qr.setAttribute('viewBox','0 0 37 37');
+ qr.setAttribute('role','img');qr.setAttribute('aria-label','정식 웹앱 접속 QR코드');
+ qr.setAttribute('shape-rendering','crispEdges');
+ const rows='1fc5e57f,10532941,1756535d,175c6f5d,1749e35d,104bd941,1fd5557f,00108000,105162ce,1a954616,054f0860,10907358,19fcd941,0536ce73,07eaf80c,18aae3b5,1d72400c,1f982f77,1ec0e689,111d51b0,15cd2df7,001b8f18,1fc9e35c,1046a312,1745abfb,174f948d,1745397e,104e54e5,1fd602bc'.split(',');
+ const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ bg.setAttribute('x','0');bg.setAttribute('y','0');bg.setAttribute('width','37');bg.setAttribute('height','37');bg.setAttribute('fill','#fff');qr.append(bg);
+ let commands=[];
+ rows.forEach((hex,y)=>{const bits=parseInt(hex,16);for(let x=0;x<29;x++){if((bits >>> (28-x)) & 1){commands.push('M'+(x+4)+' '+(y+4)+'h1v1h-1z')}}});
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d',commands.join(''));path.setAttribute('fill','#000');qr.append(path);
+ const info=document.createElement('div');info.className='site-access-copy';
+ const title=document.createElement('strong');title.textContent='웹앱 바로 접속';
+ const address=document.createElement('span');address.className='site-access-domain';address.textContent=url;
+ const btn=document.createElement('button');btn.type='button';btn.className='site-access-btn';btn.textContent='주소 복사';
+ btn.setAttribute('aria-label','웹앱 접속 주소 복사');
+ const status=document.createElement('span');status.className='site-access-copy-status';status.setAttribute('role','status');
+ btn.onclick=async()=>{
+  try{
+   if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(url);
+   else{
+    const ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:-9999px;left:-9999px';
+    document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('copy unavailable');
+   }
+   status.textContent='복사 완료';
+  }catch(e){status.textContent='복사 실패 · 주소를 길게 눌러 복사해 주세요';}
+ };
+ info.append(title,address,btn,status);panel.append(qr,info);
+ footer.append(panel);
+})();
+</script>
 </body></html>
