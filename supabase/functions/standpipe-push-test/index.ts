@@ -33,6 +33,10 @@ Deno.serve(async (req: Request) => {
       .select('id, apartment_id, issue_type').eq('id',Number(event.record.id)).maybeSingle()
     if (issueError) throw issueError
     if (!issue) return Response.json({ignored:true, reason:'issue missing'})
+    // During the test, never send push for ordinary production apartments.
+    if (![900001,900002].includes(Number(issue.apartment_id))) {
+      return Response.json({ignored:true, reason:'test demo apartments only'})
+    }
 
     const {data:apt} = await db.from('apartments')
       .select('name').eq('id',issue.apartment_id).maybeSingle()
