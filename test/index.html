@@ -5004,4 +5004,86 @@ footer.footer .site-access-copy-status{font-size:11px;margin-left:9px;color:#bad
  footer.append(panel);
 })();
 </script>
+
+<style id="admin-webpush-test-v1-style">
+#cgWebPushPanel{display:flex;flex-direction:column;gap:6px;max-width:100%;padding:9px 11px;border:1px solid #465a74;background:#152941;border-radius:9px;color:#eaf2fd;font-size:12px;margin-top:7px}
+#cgWebPushPanel[hidden]{display:none!important}
+#cgWebPushPanel .cg-push-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#cgWebPushPanel button{border:1px solid #f97316;border-radius:7px;background:#c2410c;color:#fff;font-size:12px;padding:7px 10px;font-weight:750;cursor:pointer}
+#cgWebPushPanel button.cg-alt{background:transparent;border-color:#7890ab}
+#cgWebPushPanel button:disabled{opacity:.5;cursor:wait}
+#cgWebPushStatus{line-height:1.4;overflow-wrap:anywhere;color:#cbd5e1}
+</style>
+<script id="admin-webpush-test-v1">
+(function(){
+ 'use strict';
+ const adminBar=document.getElementById('adminBar');
+ if(!adminBar||document.getElementById('cgWebPushPanel'))return;
+ const KEY='BMiHFO9rOAbKUTreLHYk_gHUjPJ0YaXzdwPd6DeuH_QK8QL26MEi2sAHilCRiqajIDnnsTHrKjoE2v3XbD4jXFQ';
+ const tbl='standpipe_push_subscriptions',testScope='/7GOK-FIRE/test/';
+ const panel=document.createElement('section');panel.id='cgWebPushPanel';panel.hidden=true;
+ const title=document.createElement('strong');title.textContent='오류신고 휴대전화 푸시 알림 · 테스트';
+ const actions=document.createElement('div');actions.className='cg-push-actions';
+ const enable=document.createElement('button');enable.type='button';enable.textContent='푸시 알림 켜기';
+ const disable=document.createElement('button');disable.type='button';disable.textContent='알림 해제';disable.className='cg-alt';
+ const localTest=document.createElement('button');localTest.type='button';localTest.textContent='휴대전화 표시 시험';localTest.className='cg-alt';
+ const status=document.createElement('div');status.id='cgWebPushStatus';status.setAttribute('role','status');
+ status.textContent='관리자 로그인 후 알림을 켜세요. 백그라운드 알림은 Supabase 발송 설정이 완료되어야 합니다.';
+ actions.append(enable,disable,localTest);panel.append(title,actions,status);adminBar.append(panel);
+ const supported=()=>('serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&window.isSecureContext);
+ const reg=()=>navigator.serviceWorker.register('./sw-push.js',{scope:'./'});
+ const bytes=k=>{const a=atob(k.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(a,c=>c.charCodeAt(0))};
+ const getLoggedUser=async()=>{
+  if(!isAdmin||!client||!user)throw Error('관리자 로그인 후 이용할 수 있습니다.');
+  const {data,error}=await client.auth.getUser();
+  if(error||!data?.user||data.user.id!==user.id)throw Error('로그인 상태를 다시 확인하세요.');
+  return data.user;
+ };
+ const busy=state=>[enable,disable,localTest].forEach(b=>b.disabled=state);
+ const msg=e=>e?.message||String(e);
+ enable.onclick=async()=>{
+  busy(true);status.textContent='알림 권한과 구독 상태를 확인하고 있습니다.';
+  try{
+   const owner=await getLoggedUser();
+   if(!supported())throw Error('이 브라우저는 웹 푸시를 지원하지 않습니다. HTTPS 및 최신 Chrome을 확인하세요.');
+   const worker=await reg();
+   const permission=await Notification.requestPermission();
+   if(permission!=='granted')throw Error('알림 권한이 허용되지 않았습니다. 휴대전화에서 사이트 알림 권한을 허용하세요.');
+   const subscription=await worker.pushManager.getSubscription()||await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(KEY)});
+   const payload=subscription.toJSON();
+   const record={user_id:owner.id,endpoint:subscription.endpoint,p256dh:payload.keys?.p256dh,auth_key:payload.keys?.auth,scope:testScope};
+   if(!record.p256dh||!record.auth_key)throw Error('기기 푸시 암호화 키가 생성되지 않았습니다.');
+   const {error}=await client.from(tbl).upsert(record,{onConflict:'endpoint'});
+   if(error)throw new Error('구독 DB 저장 실패: '+error.message+' (Supabase SQL 설정을 확인하세요.)');
+   status.textContent='이 휴대전화의 알림 구독이 등록됐습니다. 백그라운드 실전 알림은 서버 발송 함수·웹훅 설정 후 동작합니다.';
+  }catch(e){status.textContent='설정 실패: '+msg(e);}finally{busy(false)}
+ };
+ disable.onclick=async()=>{
+  busy(true);
+  try{
+   const owner=await getLoggedUser(),worker=await navigator.serviceWorker.getRegistration('./');
+   const subscription=await worker?.pushManager.getSubscription();
+   if(subscription){
+    const {error}=await client.from(tbl).delete().eq('endpoint',subscription.endpoint).eq('user_id',owner.id);
+    if(error)throw new Error('서버 구독 해제 실패: '+error.message);
+    await subscription.unsubscribe();
+   }
+   status.textContent='이 휴대전화의 오류신고 푸시 알림을 해제했습니다.';
+  }catch(e){status.textContent='해제 실패: '+msg(e);}finally{busy(false)}
+ };
+ localTest.onclick=async()=>{
+  busy(true);
+  try{
+   await getLoggedUser();
+   if(!supported())throw Error('이 기기에서 웹 알림을 지원하지 않습니다.');
+   if(Notification.permission!=='granted')throw Error('먼저 푸시 알림 켜기를 눌러 알림 권한을 허용하세요.');
+   const worker=await reg();await worker.showNotification('[칠곡소방서] 기기 알림 표시 시험',{body:'기기에 알림이 표시되는지 확인하세요. 실제 오류신고 전송 시험은 아닙니다.',tag:'cg-push-local-test',data:{url:new URL('./',location.href).href}});
+   status.textContent='기기 알림 표시 시험을 요청했습니다. 실제 신고 발생 시 서버 발송 확인과는 별개입니다.';
+  }catch(e){status.textContent='표시 시험 실패: '+msg(e);}finally{busy(false)}
+ };
+ const baseUpdate=updateUI;
+ updateUI=function(...args){const result=baseUpdate(...args);panel.hidden=!isAdmin;return result};
+ panel.hidden=!isAdmin;
+})();
+</script>
 </body></html>
