@@ -5116,12 +5116,21 @@ footer.footer .site-access-copy-status{font-size:11px;margin-left:9px;color:#bad
  const normalize=value=>{
   const trimmed=String(value??'').trim();
   if(!trimmed)return null;
-  const r=trimmed.match(/^([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*([~～∼–—-〜])[ \t]*([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*$/i);
-  if(r)return r[1]+r[2]+r[3]+'MPa';
-  const upper=trimmed.match(/^([~～∼–—-〜])[ \t]*([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*$/i);
-  if(upper)return upper[1]+upper[2]+'MPa';
-  const single=trimmed.match(/^([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*$/i);
-  if(single)return single[1]+'MPa';
+  const unit='(?:m[ \\t]*p[ \\t]*p?[ \\t]*a|㎫)';
+  const number='[0-9]+(?:[.][0-9]+)?';
+  const separator='[~～∼–—-〜]';
+  const pair=new RegExp('^('+number+'[ \\\\t]*'+separator+'[ \\\\t]*'+number+')[ \\\\t]*('+unit+')?$','i');
+  const standard=trimmed.match(pair);
+  if(standard)return standard[1].trimEnd()+'MPa';
+  const upper=new RegExp('^('+separator+'[ \\\\t]*'+number+')[ \\\\t]*('+unit+')?$','i');
+  const upperMatch=trimmed.match(upper);
+  if(upperMatch)return upperMatch[1].trimEnd()+'MPa';
+  const dual=new RegExp('^('+number+')[ \\\\t]*'+unit+'[ \\\\t]*'+separator+'[ \\\\t]*('+number+')[ \\\\t]*'+unit+'$','i');
+  const dualMatch=trimmed.match(dual);
+  if(dualMatch)return dualMatch[1]+'~'+dualMatch[2]+'MPa';
+  const single=new RegExp('^('+number+')[ \\\\t]*('+unit+')?$','i');
+  const one=trimmed.match(single);
+  if(one)return one[1]+'MPa';
   return null;
  };
  const safeCsv=v=>'"'+String(v??'').replace(/"/g,'""').replace(/[\r\n]+/g,' ')+'"';
