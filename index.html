@@ -5031,11 +5031,16 @@ footer.footer .site-access-copy-status{font-size:11px;margin-left:9px;color:#bad
  buttons.append(scan,exportBtn,apply);panel.append(title,help,buttons,status,preview);adminBar.append(panel);
  let staged=null,busy=false,backupDownloaded=false;
  const normalize=value=>{
-  // Preserve measured numbers; standardize recognized pressure-unit spelling only.
-  const original=String(value??''),trimmed=original.trim();
+  const trimmed=String(value??'').trim();
   if(!trimmed)return null;
-  const unit='(?:m\\s*p\\s*p?\\s*a|㎫)',sep='[~～∼–—\\-〜]';
-  const range=new RegExp('^(\\d+(?:\\.\\d+)?)\\s*(?:'+unit+')?\\s*('+sep+')\\s*(\\d+(?:\\.\\d+)?)\\s*(?:'+unit+')?\\s*
+  const r=trimmed.match(/^([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*([~～∼–—-〜])[ \t]*([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*$/i);
+  if(r)return r[1]+r[2]+r[3]+'MPa';
+  const upper=trimmed.match(/^([~～∼–—-〜])[ \t]*([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*$/i);
+  if(upper)return upper[1]+upper[2]+'MPa';
+  const single=trimmed.match(/^([0-9]+(?:[.][0-9]+)?)[ \t]*(?:m[ \t]*p[ \t]*p?[ \t]*a|㎫)?[ \t]*$/i);
+  if(single)return single[1]+'MPa';
+  return null;
+ };
  const safeCsv=v=>'"'+String(v??'').replace(/"/g,'""').replace(/[\r\n]+/g,' ')+'"';
  const buttonsBusy=on=>{busy=on;scan.disabled=on;exportBtn.disabled=on||!staged;apply.disabled=on||!staged||!staged.changes.length};
  const validUser=()=>!!(isAdmin&&client&&user);
