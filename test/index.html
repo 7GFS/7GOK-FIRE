@@ -3166,7 +3166,7 @@ footer.footer .footer-note-line{display:block;margin:0;}
 <h2 style="margin:0">연결송수구 정보 오류 신고</h2>
 <div class="issue-note" id="issueTargetName">선택한 송수구</div>
 <label for="issueCenter">소속 관할센터
-<select id="issueCenter" required=""><option value="">소속 선택</option><option>왜관119안전센터</option><option>북삼119안전센터</option><option>석적119안전센터</option><option>동명119안전센터</option><option>가산119안전센터</option><option>칠곡소방서(본서)</option><option>기타</option></select></label>
+<select id="issueCenter" required=""><option value="">소속 선택</option><option>기산119안전센터</option><option>왜관119안전센터</option><option>북삼119안전센터</option><option>석적119안전센터</option><option>지천119안전센터</option><option>동명119안전센터</option><option>가산119안전센터</option><option>칠곡소방서(본서)</option><option>기타</option></select></label>
 <label for="issueReporter">신고자 성명
 <input autocomplete="name" id="issueReporter" maxlength="30" placeholder="예: 홍길동" required=""/></label>
 <label for="issueType">오류 유형
@@ -3266,7 +3266,33 @@ const provincialDemoApt={id:900002,center:'도청',name:'경북도청',address:'
 const demoApts=[demoApt,provincialDemoApt];
 const isDemoApt=a=>demoApts.some(d=>Number(a?.id)===d.id);
 const towns=['왜관읍','북삼읍','석적읍','동명면','가산면','약목면','지천면','기산면','풍천면'];
-const $=id=>document.getElementById(id);const townOf=a=>towns.find(x=>(a.address||'').includes(x))||'기타';const centerName=c=>c==='도청'?'경북도청':c?.endsWith('119안전센터')?c:(c||'미지정')+'119안전센터';
+const $=id=>document.getElementById(id);
+const townOf=a=>towns.find(x=>(a.address||'').includes(x))||'기타';
+const CENTER_NAMES=['기산119안전센터','왜관119안전센터','북삼119안전센터','석적119안전센터','지천119안전센터','동명119안전센터','가산119안전센터'];
+const WHY_GISAN=['왜관리','매원리','석전리','봉계리','아곡리'];
+const WHY_WAEGWAN=['금산리','금남리','삼청리','낙산리'];
+const centerName=c=>c==='도청'?'경북도청':c==='약목'?'북삼119안전센터':c?.endsWith('119안전센터')?c:(c||'미지정')+'119안전센터';
+function aptCenter(a){
+ if(isDemoApt(a))return Number(a.id)===900002?'경북도청':'칠곡소방서(본서)';
+ const addr=String(a.address||'').replace(/\s+/g,'');
+ if(addr.includes('약목면')||addr.includes('북삼읍'))return '북삼119안전센터';
+ if(addr.includes('석적읍'))return '석적119안전센터';
+ if(addr.includes('동명면'))return '동명119안전센터';
+ if(addr.includes('가산면'))return '가산119안전센터';
+ if(addr.includes('지천면'))return '지천119안전센터';
+ if(addr.includes('기산면'))return '기산119안전센터';
+ if(addr.includes('왜관읍')){
+  if(WHY_GISAN.some(li=>addr.includes(li)))return '기산119안전센터';
+  if(WHY_WAEGWAN.some(li=>addr.includes(li)))return '왜관119안전센터';
+  // Road-name-only legacy records have no ri; retain known category without guessing.
+  const c=centerName(a.center);
+  return c==='기산119안전센터'||c==='왜관119안전센터'?c:'관할 확인 필요';
+ }
+ const c=centerName(a.center);
+ return CENTER_NAMES.includes(c)?c:'관할 확인 필요';
+}
+const searchKey=s=>String(s||'').normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,'');
+
 let client=null,user=null,isAdmin=false,selected=null,rows=new Map(),channel=null,mapToken=0,scale=1,tx=0,ty=0,baseW=0,baseH=0,lastUrl=null,pollTimer=null;
 const configured=SUPABASE_URL.startsWith('https://')&&!SUPABASE_URL.includes('PASTE_')&&!SUPABASE_PUBLISHABLE_KEY.includes('PASTE_');
 function showNotice(str='',type=''){const n=$('notice');n.classList.toggle('hidden',!str);n.className='alert'+(type?' '+type:'')+(!str?' hidden':'');n.textContent=str}
@@ -3276,9 +3302,9 @@ function allApts(){return [...demoApts.map(d=>({...d,...(rows.get(d.id)||{}),nam
 $('demoCountBadge').textContent='시연용 2개 포함';
 function isReady(){return !!client}
 let pinStats=new Map(),pinStatsLoaded=false,pinStatsBusy=null;
-function render(){const q=$('search').value.toLocaleLowerCase().trim(),t=$('town').value,c=$('center').value,all=allApts();const official=all.filter(a=>!isDemoApt(a));const list=all.filter(a=>isDemoApt(a)?(!q&&!t&&!c):((!t||townOf(a)===t)&&(!c||a.center===c)&&(!q||`${a.name} ${a.address} ${centerName(a.center)}`.toLocaleLowerCase().includes(q))));$('count').textContent=(!q&&!t&&!c)?`${list.length}개 대상 표시`:`${list.length}개 단지 검색됨`;$('demoCountBadge').classList.toggle('hidden',!!(q||t||c));const completed=official.filter(a=>!a.no_standpipe&&(pinStats.get(String(a.id))?.count||0)>0).length, absent=official.filter(a=>a.no_standpipe).length;$('registered').textContent=pinStatsLoaded?`송수구 등록 ${completed}개 단지 · 송수구 없음 ${absent}개 단지 / 전체 ${official.length}개 단지`:'송수구 등록 현황 확인 중';$('list').replaceChildren();if(!list.length){const p=document.createElement('div');p.className='panel disabled-notice';p.textContent='검색 결과가 없습니다.';$('list').append(p)}list.forEach(a=>{const b=document.createElement('button');b.className='apt'+(isDemoApt(a)?' demo-apt':'');b.type='button';const main=document.createElement('div');main.className='grow';const nm=document.createElement('strong');nm.textContent=a.name;
+function render(){const q=searchKey($('search').value),t=$('town').value,c=$('center').value,all=allApts();const official=all.filter(a=>!isDemoApt(a));const list=all.filter(a=>isDemoApt(a)?(!q&&!t&&!c):((!t||townOf(a)===t)&&(!c||aptCenter(a)===c)&&(!q||searchKey(`${a.name} ${a.address} ${aptCenter(a)}`).includes(q))));$('count').textContent=(!q&&!t&&!c)?`${list.length}개 대상 표시`:`${list.length}개 단지 검색됨`;$('demoCountBadge').classList.toggle('hidden',!!(q||t||c));const completed=official.filter(a=>!a.no_standpipe&&(pinStats.get(String(a.id))?.count||0)>0).length, absent=official.filter(a=>a.no_standpipe).length;$('registered').textContent=pinStatsLoaded?`송수구 등록 ${completed}개 단지 · 송수구 없음 ${absent}개 단지 / 전체 ${official.length}개 단지`:'송수구 등록 현황 확인 중';$('list').replaceChildren();if(!list.length){const p=document.createElement('div');p.className='panel disabled-notice';p.textContent='검색 결과가 없습니다.';$('list').append(p)}list.forEach(a=>{const b=document.createElement('button');b.className='apt'+(isDemoApt(a)?' demo-apt':'');b.type='button';const main=document.createElement('div');main.className='grow';const nm=document.createElement('strong');nm.textContent=a.name;
 if(isDemoApt(a)){const badge=document.createElement('span');badge.className='demo-outline-badge';badge.textContent='시연용';const nameRow=document.createElement('div');nameRow.className='demo-name-row';nameRow.append(nm,badge);main.append(nameRow)}else{main.append(nm)}
-const ad=document.createElement('span');ad.className='sub';ad.textContent=a.address;const ce=document.createElement('div');ce.className='center';ce.textContent=centerName(a.center)+' · '+townOf(a);main.append(ad,ce);const tag=document.createElement('span'),st=pinStats.get(String(a.id));tag.className='tag';if(a.no_standpipe){tag.classList.add('no-standpipe');tag.textContent='송수구 없음'}else if(!pinStatsLoaded){tag.textContent='확인 중'}else if(st?.count>0){tag.classList.add('yes');tag.textContent=`송수구 ${st.count}개 등록`}else{tag.textContent='송수구 미등록'}b.append(main,tag);b.onclick=()=>{if(isDemoApt(a)&&!rows.has(a.id)){showNotice('시연용 대상은 관리자 모드에서 해당 시연용 대상 등록을 한 번 실행한 후 송수구를 등록할 수 있습니다.','error');return}showMap(a)};$('list').append(b)})}
+const ad=document.createElement('span');ad.className='sub';ad.textContent=a.address;const ce=document.createElement('div');ce.className='center';ce.textContent=aptCenter(a)+' · '+townOf(a);main.append(ad,ce);const tag=document.createElement('span'),st=pinStats.get(String(a.id));tag.className='tag';if(a.no_standpipe){tag.classList.add('no-standpipe');tag.textContent='송수구 없음'}else if(!pinStatsLoaded){tag.textContent='확인 중'}else if(st?.count>0){tag.classList.add('yes');tag.textContent=`송수구 ${st.count}개 등록`}else{tag.textContent='송수구 미등록'}b.append(main,tag);b.onclick=()=>{if(isDemoApt(a)&&!rows.has(a.id)){showNotice('시연용 대상은 관리자 모드에서 해당 시연용 대상 등록을 한 번 실행한 후 송수구를 등록할 수 있습니다.','error');return}showMap(a)};$('list').append(b)})}
 function updateNoStandpipeUI(){
  const panel=$('noStandpipeControl'),btn=$('noStandpipeToggle'),state=$('noStandpipeState');
  if(!panel||!btn||!state)return;
@@ -3383,9 +3409,9 @@ function showMap(a){if(!pinHintIntroPlayed){
 function hideMap(){$('pinHint').classList.remove('first-entry-blink');stopEXIFAdjust();resetDirectionGuide();setManualLandscape(false);mapToken++;pinLoadToken++;selected=null;pinMode='';closePinPhoto();closePinEditor();pins=[];clearPinDisplay();$('mapModal').classList.add('hidden');$('mapModal').classList.remove('kakao-view');disposeKakaoMap();$('mapImage').classList.add('hidden');$('mapImage').removeAttribute('src')}
 function updateMapLastUpdated(a){
  const t=$('mapLastUpdated');if(!t)return;
- const raw=a?.updated_at;
- if(!raw){t.textContent='위치정보 최종 수정: 미기록';return}
- const d=new Date(raw);
+ const dates=[a?.updated_at,...((selected&&a&&Number(selected.id)===Number(a.id))?pins.map(p=>p.updated_at):[])].map(v=>new Date(v||NaN)).filter(d=>Number.isFinite(d.getTime()));
+ if(!dates.length){t.textContent='위치정보 최종 수정: 미기록';return}
+ const d=new Date(Math.max(...dates.map(d=>d.getTime())));
  t.textContent=Number.isFinite(d.getTime())
   ?'위치정보 최종 수정: '+new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(d)
   :'위치정보 최종 수정: 미기록';
@@ -3473,7 +3499,7 @@ async function fetchPins(){
  const {data,error}=await client.from('standpipe_pins').select('id,apartment_id,x_pct,y_pct,latitude,longitude,building,memo,pressure_range,supply_zone,photo_path,updated_at').eq('apartment_id',aptId).order('created_at',{ascending:true});
  if(ticket!==pinLoadToken||!selected||selected.id!==aptId)return;
  if(error){$('geoStatus').textContent='송수구 조회 실패: '+errorMessage(error)+' · Supabase 1차 SQL을 실행했는지 확인하세요.';return}
- pins=data||[];renderPins();if(geoMap&&selected&&selected.id===aptId)renderGeoPins();updatePinModeUI();
+ pins=data||[];updateMapLastUpdated(selected);renderPins();if(geoMap&&selected&&selected.id===aptId)renderGeoPins();updatePinModeUI();
  if(activePhotoPin){const found=pins.find(p=>p.id===activePhotoPin.id);if(!found){closePinPhoto()}else if(found.updated_at!==activePhotoPin.updated_at){void openPinPhoto(found)}}
 }
 function getPinCoords(e){
@@ -4438,7 +4464,7 @@ $('issueReportForm').onsubmit=async e=>{
  const type=$('issueType').value,detail=$('issueDetail').value.trim(),issueFile=$('issuePhotoFile').files[0];
  if(issueFile&&(!['image/jpeg','image/png'].includes(issueFile.type)||issueFile.size>5*1024*1024)){$('issueSubmitStatus').textContent='사진은 JPG/PNG 5MB 이하만 첨부할 수 있습니다.';return;}
  const reporterCenter=$('issueCenter').value.trim(),reporterName=$('issueReporter').value.trim();
- if(!['왜관119안전센터','북삼119안전센터','석적119안전센터','동명119안전센터','가산119안전센터','칠곡소방서(본서)','기타'].includes(reporterCenter)||reporterName.length<2||reporterName.length>30){$('issueSubmitStatus').textContent='소속 관할센터와 성명(2~30자)을 입력하세요.';return}
+ if(![...CENTER_NAMES,'칠곡소방서(본서)','기타'].includes(reporterCenter)||reporterName.length<2||reporterName.length>30){$('issueSubmitStatus').textContent='소속 관할센터와 성명(2~30자)을 입력하세요.';return}
  if(!globalThis.crypto?.getRandomValues){$('issueSubmitStatus').textContent='보안 기능을 사용할 수 없는 브라우저입니다. HTTPS 주소로 접속하세요.';return}
  const receiptSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
  if(!Object.hasOwn(ISSUE_TYPES,type)||detail.length<5||detail.length>500){$('issueSubmitStatus').textContent='오류 유형과 내용(5~500자)을 확인하세요.';return}
@@ -4611,7 +4637,7 @@ const dashOriginalFetchPins=fetchPins;
 fetchPins=async function(...args){const result=await dashOriginalFetchPins(...args);if(pinStatsLoaded)void loadPinStats(true).catch(e=>console.warn(e));return result};
 
 setPinViewMode(false);
-towns.forEach(t=>$('town').add(new Option(t,t)));[...new Set(fallback.map(a=>a.center))].sort().forEach(c=>$('center').add(new Option(centerName(c),c)));render();
+towns.forEach(t=>$('town').add(new Option(t,t)));CENTER_NAMES.forEach(c=>$('center').add(new Option(c,c)));render();
 window.addEventListener('load',async()=>{if(!configured){connection('Supabase 설정 필요','bad');showNotice('Supabase 연결 전 미리보기입니다. HTML의 URL과 publishable/anon 키를 입력한 뒤 HTTPS로 게시하세요.','error');return}if(!window.supabase?.createClient){connection('라이브러리 로딩 실패','bad');showNotice('Supabase 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.','error');return}try{client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void setupSession(session)},0)});await startPublicSync();const {data,error}=await client.auth.getSession();if(error)throw error;await setupSession(data.session)}catch(e){connection('연결 오류','bad');showNotice('Supabase 초기화 실패: '+errorMessage(e),'error')}});
 </script><div class="filter-choice-overlay" hidden="" id="filterChoiceOverlay"><div aria-labelledby="filterChoiceTitle" aria-modal="true" class="filter-choice-sheet" id="filterChoiceSheet" role="dialog"><div class="filter-choice-head"><strong id="filterChoiceTitle">읍·면 선택</strong><button class="filter-choice-close" id="filterChoiceClose" type="button">닫기</button></div><div class="filter-choice-options" id="filterChoiceOptions" role="group"></div></div></div><script id="custom-filter-choice-script-v41">
 (function(){
